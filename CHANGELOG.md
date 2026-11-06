@@ -4,6 +4,11 @@ All notable changes to e-HCMS Hospital Records Sync. Versions follow MAJOR.MINOR
 
 ## 2026-11-06 (later)
 
+### AWS setup and Status API 0.2.2
+- Fix: `CodeUri: status_api/` set on each Lambda function instead of in Globals.
+  `aws cloudformation package` ignores Globals, so it had packaged the whole folder and
+  Lambda failed with "No module named 'app'". Deployed and confirmed in HSPL's account.
+
 ### AWS setup and Status API 0.2.1
 - Fix: the HTTP API now enables IAM authorisation (`EnableIamAuthorizer`), which SAM
   requires before a route can use `AWS_IAM`. First deployment failed without it.

@@ -32,7 +32,6 @@ Globals:
     Architectures: [arm64]
     MemorySize: 256
     Timeout: 30
-    CodeUri: status_api/
     Environment:
       Variables:
         TABLE_NAME: !Ref StatusTable
@@ -75,6 +74,7 @@ Resources:
     Properties:
       Description: Records Sync status API and dashboard
       Handler: app.handler
+      CodeUri: status_api/
       Environment:
         Variables:
           DASHBOARD_USER: !Ref DashboardUser
@@ -105,6 +105,7 @@ Resources:
     Properties:
       Description: Records Sync daily health check and email alert
       Handler: checker.handler
+      CodeUri: status_api/
       Environment:
         Variables:
           TOPIC_ARN: !Ref AlertTopic
