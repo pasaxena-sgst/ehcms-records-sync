@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  e-HCMS Hospital Records Sync (prototype) - Status API, run history, HSPL dashboard
+  and daily email alerts. Deployed by 07_deploy_status.sh.
+
+Parameters:
+  DistributionBucket:
+    Type: String
+    Description: The records distribution bucket (listing only; patient files are never read)
+  PrefixRoot:
+    Type: String
+    Default: hospitals
+  UserPrefix:
+    Type: String
+    Default: ehcms-sync-proto-
+  AlertEmail:
+    Type: String
+    Description: Where daily alerts go (confirm the subscription email AWS sends)
+  DashboardUser:
+    Type: String
+    Default: hspl
+  DashboardPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 12
+    Description: Dashboard password, at least 12 characters
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 30
+    CodeUri: status_api/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref StatusTable
+        BUCKET: !Ref DistributionBucket
+        PREFIX_ROOT: !Ref PrefixRoot
+        USER_PREFIX: !Ref UserPrefix
+
+Resources:
+  # Latest status per hospital and run history (400-day expiry), encrypted at rest.
+  StatusTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: expires_at, Enabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Records Sync alerts
+      KmsMasterKeyId: alias/aws/sns
+      Subscription:
+        - { Protocol: email, Endpoint: !Ref AlertEmail }
+
+  StatusApi:
+    Type: AWS::Serverless::HttpApi
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Records Sync status API and dashboard
+      Handler: app.handler
+      Environment:
+        Variables:
+          DASHBOARD_USER: !Ref DashboardUser
+          DASHBOARD_PASSWORD: !Ref DashboardPassword
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref StatusTable }
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket            # list hospital folders only, never read files
+              Resource: !Sub arn:aws:s3:::${DistributionBucket}
+      Events:
+        Report:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref StatusApi
+            Path: /report
+            Method: POST
+            Auth: { Authorizer: AWS_IAM }      # agents sign with their hospital credentials
+        Dashboard:
+          Type: HttpApi
+          Properties: { ApiId: !Ref StatusApi, Path: /dashboard, Method: GET }
+        StatusJson:
+          Type: HttpApi
+          Properties: { ApiId: !Ref StatusApi, Path: /api/status, Method: GET }
+
+  CheckerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Records Sync daily health check and email alert
+      Handler: checker.handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AlertTopic
+          DASHBOARD_URL: !Sub https://${StatusApi}.execute-api.${AWS::Region}.amazonaws.com/dashboard
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref StatusTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt AlertTopic.TopicName }
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub arn:aws:s3:::${DistributionBucket}
+      Events:
+        Daily:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 7 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+  ApiFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ApiFunction}
+      RetentionInDays: 90
+
+  CheckerFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CheckerFunction}
+      RetentionInDays: 90
+
+  # Attached to each hospital's IAM user so its agent may POST reports, nothing else.
+  ReportPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Lets a Records Sync agent send run reports to the Status API
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: execute-api:Invoke
+            Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${StatusApi}/*/POST/report
+
+Outputs:
+  ReportUrl:
+    Value: !Sub https://${StatusApi}.execute-api.${AWS::Region}.amazonaws.com/report
+  DashboardUrl:
+    Value: !Sub https://${StatusApi}.execute-api.${AWS::Region}.amazonaws.com/dashboard
+  ReportPolicyArn:
+    Value: !Ref ReportPolicy
+  CheckerFunctionName:
+    Value: !Ref CheckerFunction

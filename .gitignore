@@ -1,0 +1,24 @@
+# --- Secrets: never commit these ---
+keys/
+HOSP*.env
+*.pem
+credentials*
+.env
+
+# --- Generated sample data ---
+out/
+
+# --- Python / build output ---
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+*.spec
+.status_packaged.yaml
+
+# --- Packages and OS clutter ---
+*.zip
+.DS_Store
+Thumbs.db
