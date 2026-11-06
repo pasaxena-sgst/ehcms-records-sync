@@ -2,6 +2,17 @@
 
 All notable changes to e-HCMS Hospital Records Sync. Versions follow MAJOR.MINOR.PATCH.
 
+## 2026-11-06 (night)
+
+### Documents
+- Hospital Responsibilities v1.0 (`docs/eHCMS_Records_Sync_Hospital_Responsibilities_v1.0.docx`):
+  one-page, hospital-facing note on who is responsible for the local copy, the one-PC
+  licence, exclusions, incident steps and signatures. Needs legal review before use.
+- Cost and Pricing v1.0 (`docs/eHCMS_Records_Sync_Cost_and_Pricing_v1.0.docx`): internal
+  estimate for 30, 100 and 250-bed hospitals (AWS about Rs 16-130 per month per hospital),
+  setup effort 3.5-5 hours, suggested setup and monthly fees.
+- `docs/build/`: scripts that generate both Word files.
+
 ## 2026-11-06 (evening)
 
 ### Documents
