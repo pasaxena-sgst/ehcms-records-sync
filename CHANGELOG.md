@@ -2,6 +2,15 @@
 
 All notable changes to e-HCMS Hospital Records Sync. Versions follow MAJOR.MINOR.PATCH.
 
+## 2026-11-06 (later)
+
+### AWS setup and Status API 0.2.1
+- Fix: the HTTP API now enables IAM authorisation (`EnableIamAuthorizer`), which SAM
+  requires before a route can use `AWS_IAM`. First deployment failed without it.
+- Template now checked with the official AWS SAM translator as well as cfn-lint.
+- `07_deploy_status.sh` treats a stack left in REVIEW_IN_PROGRESS after a failed first
+  attempt as new, so a re-run asks for the email and password again.
+
 ## 2026-11-06
 
 ### AWS setup and Status API (`records-sync-proto`) 0.2.0

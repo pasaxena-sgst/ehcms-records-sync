@@ -19,7 +19,11 @@ ensure_artifact_bucket() {
 }
 
 stack_exists() {
-  aws cloudformation describe-stacks --stack-name "$STATUS_STACK" >/dev/null 2>&1
+  # A stack left in REVIEW_IN_PROGRESS by a failed first attempt counts as not existing.
+  local status
+  status=$(aws cloudformation describe-stacks --stack-name "$STATUS_STACK" \
+    --query 'Stacks[0].StackStatus' --output text 2>/dev/null) || return 1
+  [[ "$status" != "REVIEW_IN_PROGRESS" ]]
 }
 
 collect_parameters() {

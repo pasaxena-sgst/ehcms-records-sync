@@ -66,6 +66,9 @@ Resources:
 
   StatusApi:
     Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        EnableIamAuthorizer: true          # lets the /report route require AWS signatures
 
   ApiFunction:
     Type: AWS::Serverless::Function
