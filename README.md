@@ -6,7 +6,7 @@ hospital, with monitoring for HSPL support. Prototype stage; owner: HSPL.
 
 | Folder | What it is | Version |
 |---|---|---|
-| `docs/` | Requirements (v0.1) and dashboard preview | — |
+| `docs/` | Requirements v0.1, System Architecture v0.1, dashboard preview | — |
 | `records-sync-proto/` | AWS setup scripts (run in CloudShell), Status API and dashboard | see `VERSION` |
 | `records-sync-client/` | Windows sync agent (Python, packaged as .exe) | see `recsync/__init__.py` |
 

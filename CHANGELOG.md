@@ -2,6 +2,15 @@
 
 All notable changes to e-HCMS Hospital Records Sync. Versions follow MAJOR.MINOR.PATCH.
 
+## 2026-11-06 (evening)
+
+### Documents
+- System Architecture v0.1 (`docs/eHCMS_Hospital_Records_Sync_Architecture_v0.1.docx`):
+  components, ten decisions (three open), flows, security, DPDP mapping, deployment,
+  operations, seven open decisions for HSPL.
+- Status API proven end to end in HSPL's account (signed report, dashboard, failure
+  turning red, alert email). Not needed beyond testing; remove with `98_remove_status.sh`.
+
 ## 2026-11-06 (later)
 
 ### AWS setup and Status API 0.2.2
